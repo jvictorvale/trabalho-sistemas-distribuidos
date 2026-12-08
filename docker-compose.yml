@@ -1,0 +1,75 @@
+services:
+  haproxy:
+    image: haproxy:2.9-alpine
+    container_name: haproxy
+    ports:
+      - "8080:8080"   # aplicação (via balanceador)
+      - "8404:8404"   # painel de estatísticas do HAProxy
+    volumes:
+      - ./haproxy/haproxy.cfg:/usr/local/etc/haproxy/haproxy.cfg:ro
+    depends_on:
+      - web1
+      - web2
+    restart: unless-stopped
+
+  web1:
+    build: ./web
+    container_name: web1
+    environment:
+      WEB_ID: WEB-01
+      NODES: http://blockchain1:4000,http://blockchain2:4000,http://blockchain3:4000
+      COORDINATOR_URL: http://blockchain1:4000
+    restart: unless-stopped
+
+  web2:
+    build: ./web
+    container_name: web2
+    environment:
+      WEB_ID: WEB-02
+      NODES: http://blockchain1:4000,http://blockchain2:4000,http://blockchain3:4000
+      COORDINATOR_URL: http://blockchain1:4000
+    restart: unless-stopped
+
+  blockchain1:
+    build: ./blockchain
+    container_name: blockchain1
+    environment:
+      NODE_ID: NODE-01
+      IS_COORDINATOR: "true"
+      PEERS: http://blockchain2:4000,http://blockchain3:4000
+    ports:
+      - "4001:4000"   # exposto apenas para facilitar a demonstração (curl)
+    volumes:
+      - bc1_data:/data
+    restart: unless-stopped
+
+  blockchain2:
+    build: ./blockchain
+    container_name: blockchain2
+    environment:
+      NODE_ID: NODE-02
+      IS_COORDINATOR: "false"
+      COORDINATOR_URL: http://blockchain1:4000
+    ports:
+      - "4002:4000"
+    volumes:
+      - bc2_data:/data
+    restart: unless-stopped
+
+  blockchain3:
+    build: ./blockchain
+    container_name: blockchain3
+    environment:
+      NODE_ID: NODE-03
+      IS_COORDINATOR: "false"
+      COORDINATOR_URL: http://blockchain1:4000
+    ports:
+      - "4003:4000"
+    volumes:
+      - bc3_data:/data
+    restart: unless-stopped
+
+volumes:
+  bc1_data:
+  bc2_data:
+  bc3_data:

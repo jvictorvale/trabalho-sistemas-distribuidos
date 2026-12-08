@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Registro de Imóveis em Blockchain</title>
+<style>
+  :root {
+    --fundo: #eef2f3; --superficie: #ffffff; --tinta: #14212b; --suave: #5b6b76;
+    --linha: #d3dce0; --marca: #0f4c5c; --ok: #1a7f4b; --erro: #b42318; --aviso: #9a6700;
+    --mono: ui-monospace, "SF Mono", Consolas, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --fundo: #0e1a20; --superficie: #15262e; --tinta: #e6eef1; --suave: #93a6b0;
+            --linha: #28404b; --marca: #5fb3c6; --ok: #4cc38a; --erro: #ff7b72; --aviso: #e3b341; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--fundo); color: var(--tinta);
+         font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  header { background: var(--marca); color: #fff; padding: 18px 24px; }
+  header h1 { margin: 0; font: 600 22px/1.2 Georgia, "Times New Roman", serif; }
+  #servidor { margin-top: 6px; font-family: var(--mono); font-size: 14px; }
+  main { max-width: 1100px; margin: 0 auto; padding: 20px; display: grid; gap: 20px; }
+  section { background: var(--superficie); border: 1px solid var(--linha); border-radius: 6px; padding: 18px; }
+  h2 { margin: 0 0 12px; font: 600 17px/1.3 Georgia, serif; }
+  .nos { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; }
+  .no { border: 1px solid var(--linha); border-left: 5px solid var(--ok); border-radius: 4px; padding: 10px 12px; }
+  .no.off { border-left-color: var(--erro); }
+  .no b { display: block; }
+  .no small { color: var(--suave); }
+  form { display: flex; flex-wrap: wrap; gap: 8px; }
+  input { flex: 1 1 200px; padding: 8px 10px; border: 1px solid var(--linha); border-radius: 4px;
+          background: var(--fundo); color: var(--tinta); font: inherit; }
+  button { padding: 8px 14px; border: 0; border-radius: 4px; background: var(--marca); color: #fff;
+           font: inherit; font-weight: 600; cursor: pointer; }
+  button.sec { background: transparent; color: var(--marca); border: 1px solid var(--marca); padding: 4px 10px; font-weight: 500; }
+  button:focus-visible, input:focus-visible { outline: 3px solid var(--aviso); outline-offset: 2px; }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--linha); vertical-align: top; }
+  th { color: var(--suave); font-weight: 600; }
+  .msg { margin: 10px 0 0; padding: 8px 12px; border-radius: 4px; display: none; }
+  .msg.ok { display: block; background: color-mix(in srgb, var(--ok) 15%, transparent); color: var(--ok); }
+  .msg.erro { display: block; background: color-mix(in srgb, var(--erro) 15%, transparent); color: var(--erro); }
+  .msg.aviso { display: block; background: color-mix(in srgb, var(--aviso) 15%, transparent); color: var(--aviso); }
+  .bloco { border: 1px solid var(--linha); border-radius: 4px; padding: 10px 12px; margin-bottom: 10px; }
+  .bloco.ruim { border-color: var(--erro); }
+  .bloco code, .hash { font-family: var(--mono); font-size: 12px; word-break: break-all; color: var(--suave); }
+  .bloco pre { margin: 6px 0; font-family: var(--mono); font-size: 12px; white-space: pre-wrap; }
+  .linha { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  .vazio { color: var(--suave); }
+  @media (prefers-reduced-motion: no-preference) { button { transition: filter .15s; } button:hover { filter: brightness(1.15); } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Registro de Imóveis em Blockchain</h1>
+  <div id="servidor">Requisicao atendida pelo servidor __WEB_ID__</div>
+</header>
+<main>
+  <section>
+    <h2>Situação dos nós da blockchain</h2>
+    <div id="nos" class="nos"></div>
+  </section>
+
+  <section>
+    <h2>Cadastrar imóvel</h2>
+    <form id="formCadastro">
+      <input id="endereco" placeholder="Endereço" required>
+      <input id="proprietario" placeholder="Nome do proprietário" required>
+      <button>Cadastrar imóvel</button>
+    </form>
+    <div id="msgCadastro" class="msg"></div>
+  </section>
+
+  <section>
+    <div class="linha"><h2 style="margin:0">Imóveis cadastrados</h2><button class="sec" id="btnAtualizar">Atualizar lista</button></div>
+    <div id="msgLista" class="msg"></div>
+    <table id="tabela"><thead><tr><th>Id</th><th>Endereço</th><th>Proprietário atual</th><th>Ações</th></tr></thead><tbody></tbody></table>
+    <div id="historico"></div>
+  </section>
+
+  <section>
+    <h2>Integridade e balanceamento</h2>
+    <div class="linha">
+      <button id="btnValidar">Verificar integridade</button>
+      <button id="btnBalance" class="sec">Testar balanceamento (10 requisições)</button>
+    </div>
+    <div id="resultado" class="msg"></div>
+    <div id="detalhes"></div>
+  </section>
+
+  <section>
+    <div class="linha"><h2 style="margin:0">Blockchain</h2><button class="sec" id="btnChain">Carregar blocos</button></div>
+    <div id="msgChain" class="msg"></div>
+    <div id="chain"></div>
+  </section>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+const fmt = iso => iso ? new Date(iso).toLocaleString('pt-BR') : '';
+
+async function api(path, opts = {}) {
+  const r = await fetch(path, { ...opts, headers: { 'Content-Type': 'application/json' }, body: opts.body ? JSON.stringify(opts.body) : undefined });
+  const j = await r.json().catch(() => ({}));
+  if (j.servidor) $('servidor').textContent = 'Requisicao atendida pelo servidor ' + j.servidor;
+  if (!r.ok) throw Object.assign(new Error(j.erro || 'Erro ' + r.status), { servidor: j.servidor });
+  return j;
+}
+function msg(id, tipo, texto) { const e = $(id); e.className = 'msg ' + tipo; e.textContent = texto; }
+function limpa(id) { $(id).className = 'msg'; $(id).textContent = ''; }
+
+async function carregarNos() {
+  try {
+    const { nos } = await api('/api/nodes');
+    $('nos').innerHTML = nos.map(n => `<div class="no ${n.disponivel ? '' : 'off'}">
+      <b>${esc(n.id)} (${esc(n.papel)})</b>
+      ${n.disponivel ? 'Disponível' : 'Indisponível'}
+      <small>${n.disponivel ? ' · ' + n.blocos + ' bloco(s)' : ''}</small></div>`).join('');
+  } catch (e) { $('nos').textContent = 'Não foi possível obter a situação dos nós: ' + e.message; }
+}
+
+async function carregarImoveis() {
+  const corpo = $('tabela').querySelector('tbody');
+  try {
+    const j = await api('/api/imoveis');
+    j.aviso ? msg('msgLista', 'aviso', j.aviso + ' (fonte: ' + j.fonte + ')') : limpa('msgLista');
+    corpo.innerHTML = j.imoveis.length ? j.imoveis.map(i => `<tr>
+      <td>${esc(i.imovelId)}</td><td>${esc(i.endereco)}</td><td>${esc(i.proprietarioAtual)}</td>
+      <td class="linha">
+        <input placeholder="Novo proprietário" data-t="${esc(i.imovelId)}" style="flex:1 1 140px">
+        <button class="sec" data-transferir="${esc(i.imovelId)}">Transferir</button>
+        <button class="sec" data-historico="${esc(i.imovelId)}">Histórico</button>
+      </td></tr>`).join('') : '<tr><td colspan="4" class="vazio">Nenhum imóvel cadastrado. Use o formulário acima para registrar o primeiro.</td></tr>';
+  } catch (e) { corpo.innerHTML = ''; msg('msgLista', 'erro', e.message); }
+}
+
+$('formCadastro').addEventListener('submit', async ev => {
+  ev.preventDefault();
+  try {
+    const r = await api('/api/imoveis', { method: 'POST', body: { endereco: $('endereco').value, proprietario: $('proprietario').value } });
+    msg('msgCadastro', 'ok', `Imóvel ${r.bloco.data.imovelId} cadastrado no bloco ${r.bloco.index} (confirmado por ${r.confirmacoes}/3 nós).`);
+    $('formCadastro').reset();
+    carregarImoveis();
+  } catch (e) { msg('msgCadastro', 'erro', e.message); }
+});
+
+$('tabela').addEventListener('click', async ev => {
+  const t = ev.target.closest('button'); if (!t) return;
+  if (t.dataset.transferir) {
+    const id = t.dataset.transferir;
+    const novo = document.querySelector(`input[data-t="${CSS.escape(id)}"]`).value;
+    try {
+      const r = await api(`/api/imoveis/${encodeURIComponent(id)}/transferir`, { method: 'POST', body: { novoProprietario: novo } });
+      await carregarImoveis(); msg('msgLista', 'ok', `Transferência registrada no bloco ${r.bloco.index} (confirmado por ${r.confirmacoes}/3 nós).`);
+    } catch (e) { msg('msgLista', 'erro', e.message); }
+  }
+  if (t.dataset.historico) {
+    try {
+      const j = await api(`/api/imoveis/${encodeURIComponent(t.dataset.historico)}/historico`);
+      const im = j.imovel;
+      $('historico').innerHTML = `<h2 style="margin-top:16px">Histórico de ${esc(im.imovelId)} — ${esc(im.endereco)}</h2>
+        <table><thead><tr><th>Bloco</th><th>Operação</th><th>Proprietário</th><th>Data</th></tr></thead><tbody>` +
+        im.historico.map(h => `<tr><td>${h.bloco}</td><td>${esc(h.operacao)}</td>
+          <td>${h.de ? esc(h.de) + ' → ' : ''}${esc(h.proprietario)}</td><td>${fmt(h.timestamp)}</td></tr>`).join('') + '</tbody></table>';
+    } catch (e) { msg('msgLista', 'erro', e.message); }
+  }
+});
+$('btnAtualizar').onclick = carregarImoveis;
+
+$('btnValidar').onclick = async () => {
+  try {
+    const j = await api('/api/validar');
+    msg('resultado', j.valida ? 'ok' : 'erro', j.valida ? 'Blockchain válida em todos os nós disponíveis.' : 'CADEIA INVÁLIDA: violação de integridade detectada.');
+    $('detalhes').innerHTML = '<table><thead><tr><th>Nó</th><th>Situação</th><th>Blocos</th><th>Detalhe</th></tr></thead><tbody>' +
+      j.nos.map(n => `<tr><td>${esc(n.id)}</td><td>${!n.disponivel ? 'Indisponível' : n.valida ? 'Válida' : 'Inválida'}</td>
+      <td>${n.blocos ?? ''}</td><td>${esc(n.erro || '')}</td></tr>`).join('') + '</tbody></table>';
+  } catch (e) { msg('resultado', 'erro', e.message); $('detalhes').innerHTML = ''; }
+};
+
+$('btnBalance').onclick = async () => {
+  const cont = {};
+  for (let i = 0; i < 10; i++) {
+    try { const j = await api('/api/whoami'); cont[j.servidor] = (cont[j.servidor] || 0) + 1; }
+    catch (e) { cont['falhas'] = (cont['falhas'] || 0) + 1; }
+  }
+  msg('resultado', 'ok', 'Distribuição das 10 requisições: ' + Object.entries(cont).map(([k, v]) => `${k}: ${v}`).join(' | '));
+  $('detalhes').innerHTML = '';
+};
+
+$('btnChain').onclick = async () => {
+  try {
+    const j = await api('/api/blockchain');
+    j.aviso ? msg('msgChain', 'aviso', j.aviso) : msg('msgChain', 'ok', `${j.blocos.length} bloco(s) confirmado(s). Fonte: ${j.fonte}`);
+    $('chain').innerHTML = j.blocos.map(b => `<div class="bloco">
+      <div class="linha"><b>Bloco ${b.index}</b><span class="hash">${fmt(b.timestamp)}</span></div>
+      <pre>${esc(JSON.stringify(b.data, null, 2))}</pre>
+      <div class="hash">previousHash: ${esc(b.previousHash)}</div>
+      <div class="hash">hash: ${esc(b.hash)}</div></div>`).join('');
+  } catch (e) { msg('msgChain', 'erro', e.message); $('chain').innerHTML = ''; }
+};
+
+carregarNos(); carregarImoveis();
+setInterval(carregarNos, 3000);
+</script>
+</body>
+</html>
